@@ -1,0 +1,676 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Interactive 10-Year TCO Calculator — 2026 GMC Sierra EV Denali vs. 6.2L V8</title>
+<style>
+  :root {
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --card-alt: #f8fafc;
+    --border: #e2e8f0;
+    --fg: #0f172a;
+    --muted: #64748b;
+    --primary: #0f172a;
+    --primary-fg: #ffffff;
+    --sec-bg: #f1f5f9;
+    --sec-fg: #0f172a;
+    --success: #059669;
+    --error: #dc2626;
+    --warning: #d97706;
+    --shadow: 0 4px 18px rgba(15, 23, 42, 0.06);
+  }
+  body.dark {
+    --bg: #0b1120;
+    --card: #111827;
+    --card-alt: #1e293b;
+    --border: #334155;
+    --fg: #f8fafc;
+    --muted: #94a3b8;
+    --primary: #10b981;
+    --primary-fg: #022c22;
+    --sec-bg: #1e293b;
+    --sec-fg: #e2e8f0;
+    --success: #34d399;
+    --error: #f87171;
+    --warning: #fbbf24;
+    --shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 20px;
+    background: var(--bg);
+    color: var(--fg);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    font-size: 13px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 1080px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px;
+    box-shadow: var(--shadow);
+  }
+  .header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+  }
+  .eyebrow {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: var(--success);
+  }
+  h1 { margin: 4px 0 4px 0; font-size: 20px; line-height: 1.2; }
+  h2 { margin: 0 0 10px 0; font-size: 14px; font-weight: 700; }
+  .sub { margin: 0; font-size: 12px; color: var(--muted); }
+  .btn-row { display: flex; flex-wrap: wrap; gap: 8px; }
+  button {
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: var(--sec-bg);
+    color: var(--sec-fg);
+    padding: 7px 12px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    transition: opacity 0.15s;
+  }
+  button:hover { opacity: 0.85; }
+  button.primary {
+    background: var(--primary);
+    color: var(--primary-fg);
+    border-color: transparent;
+  }
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+  }
+  .kpi {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 16px;
+    box-shadow: var(--shadow);
+  }
+  .kpi.winner { border-width: 2px; border-color: var(--success); }
+  .kpi-label { font-size: 11px; color: var(--muted); font-weight: 600; }
+  .kpi-val { font-size: 23px; font-weight: 800; margin: 4px 0 2px 0; font-variant-numeric: tabular-nums; }
+  .kpi-sub { font-size: 11.5px; color: var(--muted); }
+  .main-grid {
+    display: grid;
+    grid-template-columns: 330px 1fr;
+    gap: 16px;
+    align-items: start;
+  }
+  .controls { display: flex; flex-direction: column; gap: 14px; }
+  .ctrl-head { border-bottom: 1px solid var(--border); padding-bottom: 8px; margin-bottom: 0; }
+  .slider-row { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 4px; }
+  .slider-val { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 700; }
+  input[type="range"] { width: 100%; accent-color: var(--success); cursor: pointer; }
+  input[type="range"].red { accent-color: var(--error); }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .divider { border-top: 1px solid var(--border); padding-top: 12px; display: flex; flex-direction: column; gap: 10px; }
+  label.sel-lbl { display: block; font-size: 11.5px; color: var(--muted); font-weight: 600; }
+  select {
+    margin-top: 4px;
+    width: 100%;
+    padding: 7px 9px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--card-alt);
+    color: var(--fg);
+    font-size: 12px;
+  }
+  label.chk {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    cursor: pointer;
+    user-select: none;
+  }
+  label.chk input { accent-color: var(--success); width: 15px; height: 15px; cursor: pointer; }
+  .warn-txt { color: var(--warning); font-weight: 600; }
+  .err-txt { color: var(--error); font-weight: 600; }
+  .charts-col { display: flex; flex-direction: column; gap: 16px; }
+  .chart-head { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+  .chart-legend { font-size: 11px; color: var(--muted); }
+  .tbl-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
+  th {
+    text-align: right;
+    padding: 8px 10px;
+    border-bottom: 2px solid var(--border);
+    color: var(--muted);
+    font-weight: 700;
+    font-size: 11.5px;
+  }
+  th:first-child, td:first-child { text-align: left; }
+  td { padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: right; }
+  tr.tot td { font-weight: 800; background: var(--card-alt); border-top: 2px solid var(--border); }
+  .pos { color: var(--success); font-weight: 700; }
+  .neg { color: var(--error); font-weight: 700; }
+  .foot { font-size: 11px; color: var(--muted); text-align: center; padding: 4px 0 12px 0; }
+  @media (max-width: 860px) {
+    .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+    .main-grid { grid-template-columns: 1fr; }
+  }
+  @media print {
+    body { background: #ffffff; padding: 8px; }
+    .btn-row { display: none; }
+    .card, .kpi { box-shadow: none; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <!-- Header -->
+  <div class="card header">
+    <div>
+      <div class="eyebrow">Standalone Interactive Ontario Business TCO Model &bull; CAD</div>
+      <h1>2026 GMC Sierra EV Denali vs. 6.2L V8 Denali</h1>
+      <p class="sub">Drag any slider or toggle below to stress-test mileage, Ontario energy rates, CRA tax classes, and repair shocks in real time.</p>
+    </div>
+    <div class="btn-row">
+      <button id="btn-base" class="primary">Reset Base Case</button>
+      <button id="btn-nightmare">EV Nightmare Stress Test</button>
+      <button id="btn-ultimate">vs. Denali Ultimate 6.2L</button>
+      <button id="btn-theme">Dark / Light</button>
+      <button onclick="window.print()">Print / Save PDF</button><a href="./GMC_Denali_EV_vs_6.2L_10Yr_TCO_Report.pdf" target="_blank" style="text-decoration:none;"><button type="button">Full 7-Page PDF Report</button></a>
+    </div>
+  </div>
+
+  <!-- KPI Cards -->
+  <div class="kpi-grid">
+    <div id="kpi-winner-card" class="kpi winner">
+      <div class="kpi-label">10-Year After-Tax Advantage</div>
+      <div id="kpi-sav" class="kpi-val" style="color:var(--success)">+$48,338</div>
+      <div id="kpi-winner-sub" class="kpi-sub">Sierra EV Denali Wins</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Net Present Value (6% WACC)</div>
+      <div id="kpi-npv" class="kpi-val">+$32,689</div>
+      <div class="kpi-sub">In Today's After-Tax CAD</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">After-Tax Breakeven</div>
+      <div id="kpi-be" class="kpi-val">Year 3.1</div>
+      <div id="kpi-be-km" class="kpi-sub">~125,000 km</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">After-Tax Cost per km</div>
+      <div id="kpi-cpkm" class="kpi-val">$0.64 vs $0.76</div>
+      <div id="kpi-mo" class="kpi-sub">Yr-1 Monthly: +$248/mo EV edge</div>
+    </div>
+  </div>
+
+  <!-- Main Grid -->
+  <div class="main-grid">
+    <!-- Controls -->
+    <div class="card controls">
+      <h2 class="ctrl-head">Interactive Model Controls</h2>
+
+      <div>
+        <div class="slider-row">
+          <span class="sub">Annual Driving Distance</span>
+          <span id="val-km" class="slider-val">40,000 km/yr</span>
+        </div>
+        <input id="in-km" type="range" min="15000" max="60000" step="2500" value="40000" />
+      </div>
+
+      <div>
+        <div class="slider-row">
+          <span class="sub">Home Overnight Charging Share</span>
+          <span id="val-home" class="slider-val">90% Home / 10% DCFC</span>
+        </div>
+        <input id="in-home" type="range" min="30" max="100" step="5" value="90" />
+      </div>
+
+      <div class="two-col">
+        <div>
+          <div class="slider-row">
+            <span class="sub">Gas Growth/yr</span>
+            <span id="val-ginc" class="slider-val">+3.0%</span>
+          </div>
+          <input id="in-ginc" class="red" type="range" min="0" max="6" step="0.5" value="3.0" />
+        </div>
+        <div>
+          <div class="slider-row">
+            <span class="sub">Elec Growth/yr</span>
+            <span id="val-einc" class="slider-val">+4.0%</span>
+          </div>
+          <input id="in-einc" type="range" min="0" max="7" step="0.5" value="4.0" />
+        </div>
+      </div>
+
+      <div class="divider">
+        <label class="sel-lbl">Ontario Utility Plan
+          <select id="in-plan">
+            <option value="ulo" selected>OEB Ultra-Low Overnight (6.55¢/kWh + $406 house peak)</option>
+            <option value="tou">OEB Standard TOU Off-Peak (11.92¢/kWh)</option>
+          </select>
+        </label>
+
+        <label class="sel-lbl">Vehicle Trim Comparison
+          <select id="in-trims">
+            <option value="std_ext" selected>EV Ext. Range ($121.5k) vs Std 6.2L ($104.7k)</option>
+            <option value="std_max">EV Max Range 205 kWh ($127.4k) vs Std 6.2L ($104.7k)</option>
+            <option value="ult_ext">EV Ext. Range ($121.5k) vs Denali Ultimate 6.2L ($119.1k)</option>
+          </select>
+        </label>
+
+        <label class="sel-lbl">CRA Business Tax Profile
+          <select id="in-tax">
+            <option value="ccpc_cap" selected>Ontario CCPC 12.2% — Passenger Cap ($39k / $61k)</option>
+            <option value="ccpc_uncap">Ontario CCPC 12.2% — Uncapped Commercial Truck</option>
+            <option value="gen_cap">General Corp 26.5% — Passenger Cap</option>
+            <option value="sole_cap">Sole Prop / Top Bracket 43.4% — Passenger Cap</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="divider">
+        <div class="sub" style="font-weight:700;">Risk &amp; Financing Toggles</div>
+        <label class="chk"><input id="chk-fin" type="checkbox" checked /> Financed (60 mo @ 6.49%, 20% down)</label>
+        <label class="chk"><input id="chk-reg" type="checkbox" /> Run 87 Regular Gas in 6.2L ($1.50/L, 14.7 L/100)</label>
+        <label class="chk warn-txt"><input id="chk-batt" type="checkbox" /> STRESS: Out-of-Warranty EV Battery Swap (-$25k Yr 7)</label>
+        <label class="chk err-txt"><input id="chk-eng" type="checkbox" /> STRESS: L87 6.2L Engine Failure (-$15k Yr 6)</label>
+      </div>
+    </div>
+
+    <!-- Charts Column -->
+    <div class="charts-col">
+      <div class="card">
+        <div class="chart-head">
+          <h2 style="margin:0;">10-Year Cumulative After-Tax TCO &amp; Breakeven</h2>
+          <span class="chart-legend">Red = 6.2L V8 &bull; Green = Sierra EV Denali</span>
+        </div>
+        <div id="chart-cum"></div>
+      </div>
+
+      <div class="card">
+        <div class="chart-head">
+          <h2 style="margin:0;">10-Year Cost Advantage Bridge (Where Every Dollar Goes)</h2>
+          <span class="chart-legend">Green = Favours EV &bull; Red = Favours 6.2L Gas</span>
+        </div>
+        <div id="chart-bridge"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Breakdown Table -->
+  <div class="card">
+    <h2>Live 10-Year After-Tax Breakdown Table (CAD)</h2>
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Cost Category</th>
+            <th>6.2L V8 Denali</th>
+            <th>Sierra EV Denali</th>
+            <th>EV Advantage</th>
+          </tr>
+        </thead>
+        <tbody id="tbl-body"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="foot">
+    Based on Dec 2026 Ontario rates (OEB ULO 3.7¢ / TOU 9.1¢, 15.7% OER, 13% HST), 2026 CRA CCA limits (Class 10.1 $39k / Class 54 $61k @ 55% Yr-1), Federal Luxury Tax (GVWR &gt; 3,856 kg exemption), and 400,000 km Ontario winter &amp; repair benchmarks. Zero external dependencies — works offline in any browser.
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const fmt = (v, signed=false) => {
+  const abs = Math.round(Math.abs(v)).toLocaleString('en-CA');
+  if (signed) return (v >= 0 ? '+$' : '-$') + abs;
+  return (v < 0 ? '-$' : '$') + abs;
+};
+
+function calcLuxuryTax(price, gvwr) {
+  if (gvwr > 3856 || price <= 100000) return 0;
+  return Math.min(0.10 * price, 0.20 * (price - 100000));
+}
+
+function calcLoan(prin, apr, months) {
+  const annP = Array(10).fill(0), annI = Array(10).fill(0);
+  if (prin <= 0 || months <= 0) return { annP, annI, pmt: 0 };
+  const r = apr / 12;
+  const pmt = prin * (r * Math.pow(1 + r, months)) / (Math.pow(1 + r, months) - 1);
+  let bal = prin;
+  for (let m = 1; m <= months; m++) {
+    const interest = bal * r;
+    const p = Math.min(bal, pmt - interest);
+    bal = Math.max(0, bal - p);
+    const y = Math.floor((m - 1) / 12);
+    if (y < 10) { annP[y] += p; annI[y] += interest; }
+  }
+  return { annP, annI, pmt };
+}
+
+function calcCCA(cost, isEv, uncapped, resale) {
+  const cca = Array(10).fill(0);
+  const cap = uncapped ? cost : Math.min(cost, isEv ? 61000 : 39000);
+  let ucc = cap;
+  for (let y = 0; y < 10; y++) {
+    let ded = 0;
+    if (y === 0) ded = ucc * (isEv ? 0.55 : 0.15);
+    else if (y === 9) {
+      if (!isEv && !uncapped) ded = ucc * 0.15;
+      else {
+        const proc = uncapped ? resale : resale * (cap / cost);
+        cca[y] = ucc - proc;
+        ucc = 0;
+        continue;
+      }
+    } else ded = ucc * 0.30;
+    ucc -= ded;
+    cca[y] = ded;
+  }
+  return cca;
+}
+
+function runModel() {
+  const annualKm = +$('in-km').value;
+  const homeShare = +$('in-home').value / 100;
+  const gInc = +$('in-ginc').value / 100;
+  const eInc = +$('in-einc').value / 100;
+  const useUlo = $('in-plan').value === 'ulo';
+  const trims = $('in-trims').value;
+  const taxMode = $('in-tax').value;
+  const financed = $('chk-fin').checked;
+  const runReg = $('chk-reg').checked;
+  const battShock = $('chk-batt').checked ? 25000 : 0;
+  const engShock = $('chk-eng').checked ? 15000 : 0;
+
+  let gasPricePre = 104650, evPricePre = 121548;
+  let gasResale = 12500, evResale = 11000;
+  if (trims === 'std_max') { evPricePre = 127448; evResale = 13500; }
+  if (trims === 'ult_ext') { gasPricePre = 119062; }
+  const kmResaleFactor = Math.max(0.65, 1 + (40000 - annualKm) / 22000);
+  gasResale *= kmResaleFactor;
+  evResale *= kmResaleFactor;
+
+  const uncapped = taxMode === 'ccpc_uncap';
+  const bUse = uncapped ? 1.0 : 0.85;
+  const tax = taxMode === 'gen_cap' ? 0.265 : (taxMode === 'sole_cap' ? 0.434 : 0.122);
+  const hst = 0.13, disc = 0.06;
+
+  const gasLux = calcLuxuryTax(gasPricePre, 3221);
+  const evLux = calcLuxuryTax(evPricePre, 4531);
+  const gasHst = (gasPricePre + gasLux) * hst;
+  const evHst = (evPricePre + evLux) * hst;
+  const gasGross = gasPricePre + gasLux + gasHst;
+  const evGross = evPricePre + evLux + evHst;
+
+  const gasItc = uncapped ? gasHst : Math.min(gasPricePre, 39000) * hst;
+  const evItc = uncapped ? evHst : Math.min(evPricePre, 61000) * hst;
+
+  const gasSetupPre = 2800, evSetupPre = 6700;
+  const gasSetupNet = gasSetupPre * (1 + hst * (1 - bUse));
+  const evSetupNet = evSetupPre * (1 + hst * (1 - bUse));
+
+  const gasNetCapex = gasGross - gasItc + gasSetupNet;
+  const evNetCapex = evGross - evItc + evSetupNet;
+
+  const gLoan = financed ? calcLoan(gasGross * 0.8, 0.0649, 60) : calcLoan(0, 0, 0);
+  const eLoan = financed ? calcLoan(evGross * 0.8, 0.0649, 60) : calcLoan(0, 0, 0);
+  const gYr0Cash = financed ? (gasGross * 0.2 - gasItc + gasSetupNet) : gasNetCapex;
+  const eYr0Cash = financed ? (evGross * 0.2 - evItc + evSetupNet) : evNetCapex;
+
+  const gasCCA = calcCCA(gasPricePre, false, uncapped, gasResale);
+  const evCCA = calcCCA(evPricePre, true, uncapped, evResale);
+
+  const kmScale = annualKm / 40000;
+  const gasL100 = runReg ? 14.7 : 14.0;
+  const gasStart = runReg ? 1.50 : 1.80;
+  const evKwh100 = 43.8;
+
+  const gRepBase = [0, 0, 800, 2200, 4800, 3500 + engShock, 3600, 3200, 2900, 2000];
+  const eRepBase = [0, 0, 900, 1600, 4200, 2600, 3200 + battShock, 3400, 2400, 1800];
+
+  let gCum = [gasNetCapex], eCum = [evNetCapex];
+  let gNpv = gYr0Cash, eNpv = eYr0Cash;
+  let tot = { gE:0, eE:0, gM:0, eM:0, gT:0, eT:0, gR:0, eR:0, gIns:0, eIns:0, gInt:0, eInt:0, gSh:0, eSh:0 };
+  let yr1GMo = 0, yr1EMo = 0;
+
+  for (let y = 0; y < 10; y++) {
+    const yr = y + 1, inf = Math.pow(1.02, y);
+    const gp = gasStart * Math.pow(1 + gInc, yr);
+    const hr = (useUlo ? 0.0655 : 0.1192) * Math.pow(1 + eInc, yr);
+    const dr = 0.58 * Math.pow(1.035, yr);
+
+    const gEGross = (annualKm / 100) * gasL100 * gp;
+    const eEGross = (annualKm / 100) * evKwh100 * (homeShare * hr + (1 - homeShare) * dr) + (useUlo ? 406 * Math.pow(1 + eInc, yr) : 0);
+    const gENet = (gEGross / (1 + hst)) * (1 + hst * (1 - bUse));
+    const eENet = (eEGross / (1 + hst)) * (1 + hst * (1 - bUse));
+
+    let gmPre = (800 * kmScale + 170) + ([3,6,9].includes(yr) ? 2350*kmScale : 0) + ([2,4,6,8,10].includes(yr) ? 550*kmScale : 0) + ([2,5,7,9].includes(yr) ? 550*kmScale : 0) + ([4,8].includes(yr) ? 1600 : 0);
+    let gtPre = [2,4,6,8,9].includes(yr) ? 2200 * kmScale : 0;
+    let grPre = gRepBase[y] * kmScale;
+    gmPre *= inf; gtPre *= inf; grPre *= inf;
+
+    let emPre = (440 * kmScale + 300) + ([4,8].includes(yr) ? 1150 : 0) + ([5,9].includes(yr) ? 500*kmScale : 0) + ([3,6,9].includes(yr) ? 950 : 0);
+    let etPre = [2,3,5,6,7,8,9].includes(yr) ? (([2,5,7,9].includes(yr) ? 3400 : 2600) * kmScale) : 0;
+    let erPre = eRepBase[y] * kmScale;
+    emPre *= inf; etPre *= inf; erPre *= inf;
+
+    const netHstMul = 1 + hst * (1 - bUse);
+    const gm = gmPre * netHstMul, gt = gtPre * netHstMul, gr = grPre * netHstMul;
+    const em = emPre * netHstMul, et = etPre * netHstMul, er = erPre * netHstMul;
+
+    const gIns = 3500 * Math.pow(1.015, y), eIns = 4200 * Math.pow(1.015, y);
+
+    const gDedInt = (uncapped ? gLoan.annI[y] : Math.min(gLoan.annI[y], 4200)) * bUse;
+    const eDedInt = (uncapped ? eLoan.annI[y] : Math.min(eLoan.annI[y], 4200)) * bUse;
+
+    const gOpDed = ((gEGross / (1 + hst)) + gmPre + gtPre + grPre + gIns) * bUse;
+    const eOpDed = ((eEGross / (1 + hst)) + emPre + etPre + erPre + eIns) * bUse;
+
+    const gSh = (gOpDed + gDedInt) * tax + gasCCA[y] * bUse * tax + (y === 0 ? gasSetupPre * bUse * tax : 0);
+    const eSh = (eOpDed + eDedInt) * tax + evCCA[y] * bUse * tax + (y === 0 ? evSetupPre * bUse * tax : 0);
+
+    tot.gE += gENet; tot.eE += eENet; tot.gM += gm; tot.eM += em; tot.gT += gt; tot.eT += et;
+    tot.gR += gr; tot.eR += er; tot.gIns += gIns; tot.eIns += eIns;
+    tot.gInt += gLoan.annI[y]; tot.eInt += eLoan.annI[y]; tot.gSh += gSh; tot.eSh += eSh;
+
+    if (y === 0) {
+      yr1GMo = gLoan.pmt + gENet / 12 + gIns / 12;
+      yr1EMo = eLoan.pmt + eENet / 12 + eIns / 12;
+    }
+
+    let gOp = gENet + gm + gt + gr + gIns + gLoan.annI[y] - gSh;
+    let eOp = eENet + em + et + er + eIns + eLoan.annI[y] - eSh;
+    let gCf = gOp + gLoan.annP[y];
+    let eCf = eOp + eLoan.annP[y];
+    if (y === 9) { gOp -= gasResale; eOp -= evResale; gCf -= gasResale; eCf -= evResale; }
+
+    gCum.push(gCum[y] + gOp);
+    eCum.push(eCum[y] + eOp);
+    gNpv += gCf / Math.pow(1 + disc, yr);
+    eNpv += eCf / Math.pow(1 + disc, yr);
+  }
+
+  let beYr = null;
+  if (eCum[0] <= gCum[0]) beYr = 0;
+  else {
+    for (let y = 1; y <= 10; y++) {
+      const p = eCum[y-1] - gCum[y-1], c = eCum[y] - gCum[y];
+      if (p > 0 && c <= 0) { beYr = (y - 1) + p / (p - c); break; }
+    }
+  }
+
+  $('val-km').textContent = annualKm.toLocaleString('en-CA') + ' km/yr';
+  $('val-home').textContent = Math.round(homeShare*100) + '% Home / ' + Math.round((1-homeShare)*100) + '% DCFC';
+  $('val-ginc').textContent = '+' + (gInc*100).toFixed(1) + '%';
+  $('val-einc').textContent = '+' + (eInc*100).toFixed(1) + '%';
+
+  const sav = gCum[10] - eCum[10];
+  const npvSav = gNpv - eNpv;
+  const evWins = sav >= 0;
+
+  $('kpi-sav').textContent = fmt(sav, true);
+  $('kpi-sav').style.color = evWins ? 'var(--success)' : 'var(--error)';
+  $('kpi-winner-card').style.borderColor = evWins ? 'var(--success)' : 'var(--error)';
+  $('kpi-winner-sub').textContent = evWins ? 'Sierra EV Denali Wins' : '6.2L Gas Denali Wins';
+
+  $('kpi-npv').textContent = fmt(npvSav, true);
+  $('kpi-npv').style.color = npvSav >= 0 ? 'var(--success)' : 'var(--error)';
+
+  if (beYr === 0) { $('kpi-be').textContent = 'Day 1'; $('kpi-be-km').textContent = 'Cheaper from Purchase'; }
+  else if (beYr === null) { $('kpi-be').textContent = 'Never'; $('kpi-be-km').textContent = 'Gas stays ahead over 10 yrs'; }
+  else { $('kpi-be').textContent = 'Year ' + beYr.toFixed(1); $('kpi-be-km').textContent = '~' + Math.round(beYr * annualKm).toLocaleString('en-CA') + ' km'; }
+
+  const gCpkm = gCum[10] / (annualKm * 10), eCpkm = eCum[10] / (annualKm * 10);
+  $('kpi-cpkm').textContent = `$${eCpkm.toFixed(2)} vs $${gCpkm.toFixed(2)}`;
+  const moDiff = yr1GMo - yr1EMo;
+  $('kpi-mo').textContent = `Yr-1 Monthly: ${fmt(moDiff, true)}/mo ${moDiff >= 0 ? 'EV edge' : 'Gas edge'}`;
+
+  renderCumChart(gCum, eCum, beYr, annualKm);
+  const bridge = [
+    ['Energy (Fuel vs Elec)', tot.gE - tot.eE],
+    ['Scheduled Maint. & MTO', tot.gM - tot.eM],
+    ['Unscheduled Repairs', tot.gR - tot.eR],
+    ['Year-10 Resale Delta', -(gasResale - evResale)],
+    ['Loan Interest', tot.gInt - tot.eInt],
+    ['Corp. Tax Shield Delta', -(tot.gSh - tot.eSh)],
+    ['Ontario Insurance', tot.gIns - tot.eIns],
+    ['Replacement Tires', tot.gT - tot.eT],
+    ['Net Upfront + Setup', -(evNetCapex - gasNetCapex)],
+    ['NET 10-YR SAVINGS', sav],
+  ];
+  renderBridgeChart(bridge);
+
+  const rows = [
+    ['Net Upfront Acquisition + Setup (after HST ITC & Lux Tax)', gasNetCapex, evNetCapex],
+    ['10-Year Energy (Net of Business HST ITC)', tot.gE, tot.eE],
+    ['Scheduled Maintenance (incl. MTO on EV)', tot.gM, tot.eM],
+    ['Replacement Tires (wear over 10 yrs)', tot.gT, tot.eT],
+    ['Expected Unscheduled Repairs (+ Stress Shocks)', tot.gR, tot.eR],
+    ['Ontario Auto Insurance (10 Years)', tot.gIns, tot.eIns],
+    ['Commercial Loan Interest', tot.gInt, tot.eInt],
+    ['Less: Year-10 Resale Value', -gasResale, -evResale],
+    ['Less: Corporate Tax Shields (CCA + OpEx)', -tot.gSh, -tot.eSh],
+    ['TOTAL 10-YEAR AFTER-TAX TCO', gCum[10], eCum[10], true],
+    ['NET PRESENT VALUE (6.0% DISCOUNT RATE)', gNpv, eNpv, true],
+  ];
+  $('tbl-body').innerHTML = rows.map(([l, g, e, bold]) => {
+    const adv = g - e;
+    const c = adv >= 0 ? 'pos' : 'neg';
+    return `<tr class="${bold ? 'tot' : ''}">
+      <td>${l}</td>
+      <td>${fmt(g)}</td>
+      <td>${fmt(e)}</td>
+      <td class="${c}">${fmt(adv, true)}</td>
+    </tr>`;
+  }).join('');
+}
+
+function renderCumChart(gCum, eCum, beYr, annualKm) {
+  const W = 640, H = 240, ml = 56, mr = 24, mt = 20, mb = 38;
+  const pw = W - ml - mr, ph = H - mt - mb;
+  const minV = Math.floor(Math.min(gCum[0], eCum[0]) / 25000) * 25000;
+  const maxV = Math.ceil(Math.max(gCum[10], eCum[10]) / 25000) * 25000 + 18000;
+  const xp = y => ml + (y / 10) * pw;
+  const yp = v => mt + ph - ((v - minV) / (maxV - minV)) * ph;
+
+  let grid = '';
+  for (let i = 0; i <= 4; i++) {
+    const v = minV + (i / 4) * (maxV - minV), yy = yp(v);
+    grid += `<line x1="${ml}" y1="${yy}" x2="${ml+pw}" y2="${yy}" stroke="var(--border)" stroke-width="1"/>`;
+    grid += `<text x="${ml-6}" y="${yy+3.5}" text-anchor="end" font-size="10" fill="var(--muted)">$${Math.round(v/1000)}k</text>`;
+  }
+  let xticks = '';
+  for (let i = 0; i <= 10; i += 2) {
+    xticks += `<text x="${xp(i)}" y="${mt+ph+15}" text-anchor="middle" font-size="10" fill="var(--muted)">Yr ${i}</text>`;
+    xticks += `<text x="${xp(i)}" y="${mt+ph+27}" text-anchor="middle" font-size="9" fill="var(--muted)">${Math.round(i*annualKm/1000)}k km</text>`;
+  }
+  const pg = gCum.map((v,i) => (i===0?'M':'L')+`${xp(i).toFixed(1)},${yp(v).toFixed(1)}`).join(' ');
+  const pe = eCum.map((v,i) => (i===0?'M':'L')+`${xp(i).toFixed(1)},${yp(v).toFixed(1)}`).join(' ');
+
+  let beMark = '';
+  if (beYr !== null && beYr > 0 && beYr <= 10) {
+    const bi = Math.floor(beYr), f = beYr - bi;
+    const bv = gCum[bi] + f * (gCum[Math.min(10, bi+1)] - gCum[bi]);
+    const bx = xp(beYr), by = yp(bv);
+    beMark = `<circle cx="${bx}" cy="${by}" r="5" fill="var(--card)" stroke="var(--fg)" stroke-width="2.2"/>
+              <text x="${bx}" y="${by-10}" text-anchor="middle" font-size="10" font-weight="700" fill="var(--fg)">Breakeven Yr ${beYr.toFixed(1)}</text>`;
+  }
+
+  $('chart-cum').innerHTML = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;">
+    ${grid}${xticks}
+    <path d="${pg}" fill="none" stroke="var(--error)" stroke-width="2.8" stroke-linejoin="round"/>
+    <path d="${pe}" fill="none" stroke="var(--success)" stroke-width="2.8" stroke-linejoin="round"/>
+    <circle cx="${xp(10)}" cy="${yp(gCum[10])}" r="4" fill="var(--error)"/>
+    <text x="${xp(10)-6}" y="${yp(gCum[10])-8}" text-anchor="end" font-size="10.5" font-weight="700" fill="var(--error)">6.2L: ${fmt(gCum[10])}</text>
+    <circle cx="${xp(10)}" cy="${yp(eCum[10])}" r="4" fill="var(--success)"/>
+    <text x="${xp(10)-6}" y="${yp(eCum[10])+14}" text-anchor="end" font-size="10.5" font-weight="700" fill="var(--success)">EV: ${fmt(eCum[10])}</text>
+    ${beMark}
+  </svg>`;
+}
+
+function renderBridgeChart(items) {
+  const W = 640, H = 265, ml = 165, mr = 72, mt = 14, mb = 22;
+  const pw = W - ml - mr, rh = (H - mt - mb) / items.length;
+  const vals = items.map(x => x[1]);
+  const vMin = Math.min(-34000, Math.min(...vals) * 1.25);
+  const vMax = Math.max(45000, Math.max(...vals) * 1.18);
+  const xp = v => ml + ((v - vMin) / (vMax - vMin)) * pw;
+  const x0 = xp(0);
+
+  let bars = `<line x1="${x0}" y1="${mt}" x2="${x0}" y2="${H-mb}" stroke="var(--muted)" stroke-width="1.2"/>`;
+  items.forEach(([lbl, val], idx) => {
+    const cy = mt + idx * rh, isTot = idx === items.length - 1;
+    const bh = rh * (isTot ? 0.68 : 0.58), by = cy + (rh - bh) / 2;
+    const fill = isTot ? 'var(--primary)' : (val >= 0 ? 'var(--success)' : 'var(--error)');
+    const bx = val >= 0 ? x0 : xp(val), bw = Math.max(2, Math.abs(xp(val) - x0));
+    const tx = val >= 0 ? bx + bw + 6 : bx - 6, anchor = val >= 0 ? 'start' : 'end';
+    if (isTot) bars += `<line x1="8" y1="${cy-1}" x2="${W-8}" y2="${cy-1}" stroke="var(--border)" stroke-width="1"/>`;
+    bars += `<text x="${ml-8}" y="${by+bh*0.74}" text-anchor="end" font-size="10" font-weight="${isTot?'700':'500'}" fill="var(--fg)">${lbl}</text>`;
+    bars += `<rect x="${bx}" y="${by}" width="${bw}" height="${bh}" rx="3.5" fill="${fill}"/>`;
+    bars += `<text x="${tx}" y="${by+bh*0.74}" text-anchor="${anchor}" font-size="10" font-weight="700" fill="${isTot?'var(--fg)':fill}">${fmt(val, true)}</text>`;
+  });
+  $('chart-bridge').innerHTML = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;">${bars}</svg>`;
+}
+
+['in-km','in-home','in-ginc','in-einc','in-plan','in-trims','in-tax','chk-fin','chk-reg','chk-batt','chk-eng']
+  .forEach(id => $(id).addEventListener('input', runModel));
+
+$('btn-base').onclick = () => {
+  $('in-km').value = 40000; $('in-home').value = 90; $('in-ginc').value = 3.0; $('in-einc').value = 4.0;
+  $('in-plan').value = 'ulo'; $('in-trims').value = 'std_ext'; $('in-tax').value = 'ccpc_cap';
+  $('chk-fin').checked = true; $('chk-reg').checked = false; $('chk-batt').checked = false; $('chk-eng').checked = false;
+  runModel();
+};
+$('btn-nightmare').onclick = () => {
+  $('in-km').value = 40000; $('in-home').value = 90; $('in-ginc').value = 1.0; $('in-einc').value = 6.0;
+  $('in-plan').value = 'ulo'; $('in-trims').value = 'std_ext'; $('in-tax').value = 'ccpc_cap';
+  $('chk-fin').checked = true; $('chk-reg').checked = false; $('chk-batt').checked = true; $('chk-eng').checked = false;
+  runModel();
+};
+$('btn-ultimate').onclick = () => {
+  $('in-km').value = 40000; $('in-home').value = 90; $('in-ginc').value = 3.0; $('in-einc').value = 4.0;
+  $('in-plan').value = 'ulo'; $('in-trims').value = 'ult_ext'; $('in-tax').value = 'ccpc_cap';
+  $('chk-fin').checked = true; $('chk-reg').checked = false; $('chk-batt').checked = false; $('chk-eng').checked = false;
+  runModel();
+};
+$('btn-theme').onclick = () => document.body.classList.toggle('dark');
+
+runModel();
+</script>
+</body>
+</html>
+
